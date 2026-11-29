@@ -1,0 +1,23 @@
+{
+  "defaultAccount": "icloud",
+  "accounts": [
+    {
+      "id": "icloud",
+      "label": "iCloud Mail",
+      "host": "imap.mail.me.com",
+      "port": 993,
+      "tlsMode": "implicit",
+      "user": "yourname@icloud.com",
+      "passwordEnv": "IMAP_PASS_ICLOUD"
+    },
+    {
+      "id": "personal",
+      "label": "Custom Domain Mail",
+      "host": "imap.example.com",
+      "port": 993,
+      "tlsMode": "implicit",
+      "user": "me@example.com",
+      "passwordEnv": "IMAP_PASS_PERSONAL"
+    }
+  ]
+}

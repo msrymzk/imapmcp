@@ -1,0 +1,53 @@
+services:
+  imap-mcp:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: imap-mcp
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      NODE_ENV: production
+      # コンテナ間（cloudflared -> imap-mcp）通信のためコンテナ内インターフェースで待受
+      # ホスト側へは ports を公開しないため外部から直接到達不可
+      BIND_HOST: ${DOCKER_BIND_HOST:-0.0.0.0}
+      PORT: ${PORT:-3000}
+      SQLITE_DB_PATH: /data/oauth.db
+      ATTACHMENT_CACHE_DIR: /tmp/attachments
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    volumes:
+      - imap_mcp_data:/data
+      # 複数アカウントを使う場合は accounts.json を作成し、以下のコメントを解除してください
+      # - ./accounts.json:/config/accounts.json:ro
+    tmpfs:
+      - /tmp/attachments:rw,noexec,nosuid,nodev,size=128m,uid=1000,gid=1000
+    networks:
+      - mcp_internal
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: imap-mcp-cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN}
+    depends_on:
+      imap-mcp:
+        condition: service_healthy
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    networks:
+      - mcp_internal
+
+volumes:
+  imap_mcp_data:
+
+networks:
+  mcp_internal:
+    driver: bridge
